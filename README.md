@@ -70,4 +70,4 @@ Install with Wi-Fi debugging: `adb connect <watch-ip:port>` then
   work must follow local standards.
 
 ## License
-TODO: choose a license (for example MIT or Apache-2.0).
+Licensed under the [MIT License](LICENSE).
