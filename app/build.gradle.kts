@@ -44,6 +44,11 @@ android {
         abortOnError = true
         warningsAsErrors = true
         checkDependencies = false
+        disable += listOf(
+            "AndroidGradlePluginVersion",
+            "GradleDependency",
+            "NewerVersionAvailable"
+        )
     }
 
     packaging {
