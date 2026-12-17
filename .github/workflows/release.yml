@@ -1,0 +1,116 @@
+name: Build & Release Wear OS APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests and lint
+        run: ./gradlew check
+
+      - name: Build Debug & Release APKs
+        run: ./gradlew assembleDebug assembleRelease
+
+      - name: Sign Release APK for sideloading
+        id: sign
+        run: |
+          VERSION_TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+            VERSION_TAG="v0.1.0-${GITHUB_SHA::7}"
+          fi
+          echo "version_tag=$VERSION_TAG" >> "$GITHUB_OUTPUT"
+
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          RAW_RELEASE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          RAW_DEBUG=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+
+          mkdir -p dist
+          cp "$RAW_DEBUG" "dist/WatchToolkit-${VERSION_TAG}-wearos-debug.apk"
+
+          if [[ "$RAW_RELEASE" == *"unsigned"* ]]; then
+            keytool -genkeypair -v \
+              -keystore /tmp/watchtoolkit-release.jks \
+              -storetype PKCS12 \
+              -alias watchtoolkit \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass watchtoolkit \
+              -keypass watchtoolkit \
+              -dname "CN=WatchToolkit, OU=WearOS, O=BlackCloudpi, L=Jamalpur, C=BD"
+
+            "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$RAW_RELEASE" /tmp/aligned-release.apk
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks /tmp/watchtoolkit-release.jks \
+              --ks-key-alias watchtoolkit \
+              --ks-pass pass:watchtoolkit \
+              --key-pass pass:watchtoolkit \
+              --out "dist/WatchToolkit-${VERSION_TAG}-wearos-release.apk" \
+              /tmp/aligned-release.apk
+          else
+            cp "$RAW_RELEASE" "dist/WatchToolkit-${VERSION_TAG}-wearos-release.apk"
+          fi
+
+          "$BUILD_TOOLS_DIR/apksigner" verify "dist/WatchToolkit-${VERSION_TAG}-wearos-release.apk"
+          ls -lh dist/
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchtoolkit-apks
+          path: dist/*.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Watch Toolkit ${{ steps.sign.outputs.version_tag }} (Galaxy Watch 8 / Wear OS)"
+          generate_release_notes: true
+          files: |
+            dist/*.apk
+          body: |
+            ### Watch Toolkit for Galaxy Watch 8 (Wear OS)
+
+            Completely offline Wear OS toolkit (zero `INTERNET` permission, zero ads, zero analytics) featuring:
+            - **9 Quick Tools & Tiles:** Compass, Bubble Level, Lux Meter, Sound Meter, Noise Guard, Dice Roll, Coin Flip, Counter, SOS Beacon
+            - **Adaptive Eco Noise Guard:** 16 kHz burst monitoring with automatic off-wrist/charging/battery/bedtime pause, watch-face Ongoing Activity chip, and notification controls
+            - **27-Experiment Physics Lab:** Raw sensors, 4096-pt FFT acoustics, YIN pitch tracking, everyday & mechanics labs, timers, and RFC-4180 CSV export
+            - **Offline Graphing Calculator:** Explicit, implicit (Marching Squares), inequalities, parametric/polar, regressions, and Brent/Golden-Section/Simpson analysis
+            - **Self-Test & CrashGuard:** Hardware sensor/mic audit and crash-loop diagnostics recovery
+
+            #### Download & Install
+            - **`WatchToolkit-${{ steps.sign.outputs.version_tag }}-wearos-release.apk`** — Minified & signed release APK (`com.watchtoolkit.app`)
+            - **`WatchToolkit-${{ steps.sign.outputs.version_tag }}-wearos-debug.apk`** — Debug APK (`com.watchtoolkit.app.debug`)
+
+            Install via Wireless ADB on Galaxy Watch 8:
+            ```bash
+            adb connect <WATCH_IP>:<PORT>
+            adb install -r WatchToolkit-${{ steps.sign.outputs.version_tag }}-wearos-release.apk
+            ```

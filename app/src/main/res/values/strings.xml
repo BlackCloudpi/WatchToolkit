@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Watch Toolkit</string>
+    <string name="developer_name">Shahid</string>
+    <string name="tile_compass_label">Compass</string>
+    <string name="tile_compass_desc">Shows last compass heading and opens the live compass.</string>
+    <string name="tile_bubble_label">Bubble Level</string>
+    <string name="tile_bubble_desc">Shows last tilt reading and opens the bubble level.</string>
+    <string name="tile_lux_label">Lux Meter</string>
+    <string name="tile_lux_desc">Shows last light level and opens the lux meter.</string>
+    <string name="tile_sound_label">Sound Meter</string>
+    <string name="tile_sound_desc">Shows last measured dBA level and opens the live sound meter.</string>
+    <string name="tile_noise_guard_label">Noise Guard</string>
+    <string name="tile_noise_guard_desc">Toggle Adaptive Eco hearing monitoring and view estimated daily dose.</string>
+    <string name="tile_dice_label">Dice Roll</string>
+    <string name="tile_dice_desc">Roll a fair d6 directly on the tile or open full screen.</string>
+    <string name="tile_coin_label">Coin Flip</string>
+    <string name="tile_coin_desc">Flip heads or tails directly on the tile or open full screen.</string>
+    <string name="tile_counter_label">Counter</string>
+    <string name="tile_counter_desc">Increment, decrement, or reset your counter directly on the tile.</string>
+    <string name="tile_sos_label">SOS</string>
+    <string name="tile_sos_desc">Open the full-screen SOS Morse flash beacon.</string>
+    <string name="accessibility_service_label">Watch Toolkit Actions</string>
+    <string name="accessibility_service_desc">Optional service enabling quick Lock Screen and Screenshot actions from Watch Toolkit.</string>
+</resources>
