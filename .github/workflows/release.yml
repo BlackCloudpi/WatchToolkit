@@ -25,10 +25,14 @@ jobs:
 
       - name: Accept Android SDK licenses
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37"
+          ls "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" || true
+          PKG37=$("$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --list | awk '/platforms;android-37/{print $1; exit}')
+          if [[ -n "$PKG37" ]]; then
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$PKG37"
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
